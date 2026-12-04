@@ -2,9 +2,9 @@
 // Sem dependências: só APIs padrão da Web (Request, Response, crypto).
 // O acesso ao banco entra por meio da interface `Armazem`.
 
-import { CATALOGO, LIMITES, type OpcaoCatalogo } from './catalogo.ts';
+import { CATALOGO, LIMITES, type OpcaoCatalogo, REACOES } from './catalogo.ts';
 
-export { CATALOGO, LIMITES };
+export { CATALOGO, LIMITES, REACOES };
 
 const OPCOES = new Map<string, OpcaoCatalogo>();
 const ORDEM = new Map<string, number>();
@@ -14,6 +14,7 @@ for (const categoria of CATALOGO.categorias) {
     OPCOES.set(opcao.id, opcao);
   }
 }
+const EMOJIS = REACOES.map((r) => r.emoji);
 
 // ---------- Tipos de dados ----------
 
@@ -32,6 +33,29 @@ export interface Resposta {
   atualizadoEm: string;
 }
 
+export interface Reacao {
+  alvoId: string;
+  autorId: string;
+  emoji: string;
+}
+
+export interface Pergunta {
+  id: string;
+  alvoId: string;
+  autorId: string;
+  texto: string;
+  resposta: string | null;
+  criadoEm: string;
+  respondidoEm: string | null;
+}
+
+export interface Recado {
+  id: string;
+  autorId: string;
+  texto: string;
+  criadoEm: string;
+}
+
 export class NomeDuplicado extends Error {}
 export class ConviteSumiu extends Error {}
 
@@ -46,6 +70,19 @@ export interface Armazem {
   listarRespostas(): Promise<Resposta[]>;
   /** Lança ConviteSumiu se o convite foi removido no meio do caminho. */
   salvarResposta(resposta: Resposta): Promise<Resposta>;
+
+  listarReacoes(): Promise<Reacao[]>;
+  /** Liga ou desliga a reação; devolve true se ela ficou ligada. */
+  alternarReacao(reacao: Reacao): Promise<boolean>;
+
+  listarPerguntas(): Promise<Pergunta[]>;
+  criarPergunta(alvoId: string, autorId: string, texto: string, criadoEm: string): Promise<Pergunta>;
+  responderPergunta(id: string, resposta: string | null, respondidoEm: string | null): Promise<Pergunta | null>;
+  removerPergunta(id: string): Promise<boolean>;
+
+  listarRecados(): Promise<Recado[]>;
+  criarRecado(autorId: string, texto: string, criadoEm: string): Promise<Recado>;
+  removerRecado(id: string): Promise<boolean>;
 }
 
 export interface Opcoes {
@@ -113,7 +150,7 @@ function limparLinha(texto: string): string {
   return semControles(texto, false).split(' ').filter(Boolean).join(' ');
 }
 
-// Observação: mantém parágrafos, sem espaços sobrando nem linhas em branco em excesso.
+// Textos longos: mantém parágrafos, sem espaços sobrando nem linhas em branco em excesso.
 function limparParagrafo(texto: string): string {
   const linhas = semControles(texto.split(CR + NL).join(NL).split(CR).join(NL), true)
     .split(NL)
@@ -142,16 +179,35 @@ class ErroApi extends Error {
 const invalido = (mensagem: string, campo?: string) =>
   new ErroApi(400, 'dados_invalidos', mensagem, campo);
 
+function objeto(corpo: unknown): Record<string, unknown> {
+  if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) {
+    throw invalido('Envie os dados em formato JSON.');
+  }
+  return corpo as Record<string, unknown>;
+}
+
+// Texto obrigatório com limite; `paragrafo` mantém as quebras de linha.
+function textoObrigatorio(
+  valor: unknown,
+  limite: number,
+  campo: string,
+  vazio: string,
+  nomeCampo: string,
+  paragrafo: boolean,
+): string {
+  if (typeof valor !== 'string') throw invalido(vazio, campo);
+  const texto = paragrafo ? limparParagrafo(valor) : limparLinha(valor);
+  if (!texto) throw invalido(vazio, campo);
+  if (comprimento(texto) > limite) {
+    throw invalido(`${nomeCampo} pode ter até ${limite} caracteres.`, campo);
+  }
+  return texto;
+}
+
 // ---------- Validação ----------
 
 export function validarNome(valor: unknown): string {
-  if (typeof valor !== 'string') throw invalido('Informe o nome da pessoa.', 'nome');
-  const nome = limparLinha(valor);
-  if (!nome) throw invalido('Informe o nome da pessoa.', 'nome');
-  if (comprimento(nome) > LIMITES.nome) {
-    throw invalido(`O nome pode ter até ${LIMITES.nome} caracteres.`, 'nome');
-  }
-  return nome;
+  return textoObrigatorio(valor, LIMITES.nome, 'nome', 'Informe o nome da pessoa.', 'O nome', false);
 }
 
 export function validarResposta(corpo: unknown): {
@@ -250,10 +306,23 @@ function dataHora(iso: string): string {
 const ordenarPorNome = <T extends { nome: string }>(lista: T[]) =>
   [...lista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
 
-export function gerarMarkdown(convites: Convite[], respostas: Resposta[], agora: Date): string {
+const citar = (linhas: string[], texto: string) => {
+  for (const linha of texto.split(NL)) linhas.push(`> ${escaparMd(linha)}`);
+};
+
+export function gerarMarkdown(
+  convites: Convite[],
+  respostas: Resposta[],
+  agora: Date,
+  extras: { perguntas?: Pergunta[]; reacoes?: Reacao[]; recados?: Recado[] } = {},
+): string {
   const porConvite = new Map(respostas.map((r) => [r.conviteId, r]));
+  const nomes = new Map(convites.map((c) => [c.id, c.nome]));
   const ordenados = ordenarPorNome(convites);
   const respondidos = ordenados.filter((c) => porConvite.has(c.id));
+  const perguntas = extras.perguntas ?? [];
+  const reacoes = extras.reacoes ?? [];
+  const recados = (extras.recados ?? []).filter((r) => nomes.has(r.autorId));
   const linhas: string[] = [];
 
   linhas.push('# 🎄 Amigo Secreto de Chocolate: respostas da família', '');
@@ -289,8 +358,26 @@ export function gerarMarkdown(convites: Convite[], respostas: Resposta[], agora:
     if (r.opcoes.length === 0) linhas.push('_Nenhuma opção marcada._', '');
     if (r.observacao) {
       linhas.push(`**${CATALOGO.perguntaFinal}**`, '');
-      for (const linha of r.observacao.split(NL)) linhas.push(`> ${escaparMd(linha)}`);
+      citar(linhas, r.observacao);
       linhas.push('');
+    }
+    const respondidas = perguntas
+      .filter((p) => p.alvoId === convite.id && p.resposta)
+      .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
+    if (respondidas.length) {
+      linhas.push('**Perguntas anônimas**', '');
+      for (const p of respondidas) {
+        linhas.push(`- Pergunta: ${escaparMd(p.texto)}`);
+        linhas.push(`  Resposta: ${escaparMd(p.resposta!.split(NL).join(' '))}`);
+      }
+      linhas.push('');
+    }
+    const contagem = EMOJIS.map((e) => ({
+      e,
+      n: reacoes.filter((x) => x.alvoId === convite.id && x.emoji === e).length,
+    })).filter((x) => x.n > 0);
+    if (contagem.length) {
+      linhas.push(`Reações: ${contagem.map((x) => `${x.e} ${x.n}`).join(', ')}`, '');
     }
     linhas.push(`_Atualizado em ${dataHora(r.atualizadoEm)}._`, '');
   }
@@ -309,6 +396,15 @@ export function gerarMarkdown(convites: Convite[], respostas: Resposta[], agora:
       );
     }
     linhas.push('');
+  }
+
+  if (recados.length) {
+    linhas.push('## Recados da família', '');
+    for (const r of [...recados].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))) {
+      linhas.push(`**${escaparMd(nomes.get(r.autorId)!)}**, ${dataHora(r.criadoEm)}`, '');
+      citar(linhas, r.texto);
+      linhas.push('');
+    }
   }
 
   return linhas.join(NL);
@@ -372,9 +468,13 @@ export function criarManipulador(armazem: Armazem, opcoes: Opcoes) {
     }
   }
 
-  async function exigirConvite(req: Request): Promise<Convite> {
+  async function conviteOpcional(req: Request): Promise<Convite | null> {
     const token = req.headers.get('x-convite') ?? '';
-    const convite = TOKEN_RE.test(token) ? await armazem.buscarConvitePorToken(token) : null;
+    return TOKEN_RE.test(token) ? await armazem.buscarConvitePorToken(token) : null;
+  }
+
+  async function exigirConvite(req: Request): Promise<Convite> {
+    const convite = await conviteOpcional(req);
     if (!convite) {
       throw new ErroApi(
         404,
@@ -401,36 +501,116 @@ export function criarManipulador(armazem: Armazem, opcoes: Opcoes) {
     return { convites, respostas, porConvite };
   }
 
+  // Quem pode receber reações e perguntas: convite existente com lista salva.
+  async function exigirAlvo(id: unknown): Promise<Convite> {
+    const alvo = typeof id === 'string' && UUID_RE.test(id)
+      ? (await armazem.listarConvites()).find((c) => c.id === id)
+      : undefined;
+    if (!alvo || !(await armazem.obterResposta(alvo.id))) {
+      throw new ErroApi(404, 'lista_nao_encontrada', 'Essa lista não está mais no mural. Atualize a página.');
+    }
+    return alvo;
+  }
+
+  const contarReacoes = (reacoes: Reacao[], alvoId: string) => {
+    const contagem: Record<string, number> = {};
+    for (const e of EMOJIS) contagem[e] = 0;
+    for (const r of reacoes) if (r.alvoId === alvoId && Object.hasOwn(contagem, r.emoji)) contagem[r.emoji]++;
+    return contagem;
+  };
+
+  const perguntaPublica = (p: Pergunta) => ({
+    id: p.id,
+    texto: p.texto,
+    resposta: p.resposta,
+    criadoEm: p.criadoEm,
+    respondidoEm: p.respondidoEm,
+  });
+
+  const porData = <T extends { criadoEm: string }>(lista: T[]) =>
+    [...lista].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
+
+  async function montarMural(eu: Convite | null) {
+    const [{ convites, porConvite }, reacoes, perguntas, recados] = await Promise.all([
+      listasSalvas(),
+      armazem.listarReacoes(),
+      armazem.listarPerguntas(),
+      armazem.listarRecados(),
+    ]);
+    const nomes = new Map(convites.map((c) => [c.id, c.nome]));
+    const listas = ordenarPorNome(convites)
+      .filter((c) => porConvite.has(c.id))
+      .map((c) => ({
+        id: c.id,
+        nome: c.nome,
+        ...publica(porConvite.get(c.id)!),
+        reacoes: contarReacoes(reacoes, c.id),
+        minhasReacoes: eu
+          ? reacoes.filter((r) => r.alvoId === c.id && r.autorId === eu.id).map((r) => r.emoji)
+          : [],
+        perguntas: porData(perguntas.filter((p) => p.alvoId === c.id && p.resposta)).map(perguntaPublica),
+        minhasPendentes: eu
+          ? perguntas.filter((p) => p.alvoId === c.id && p.autorId === eu.id && !p.resposta).length
+          : 0,
+      }));
+    const mural = porData(recados.filter((r) => nomes.has(r.autorId)))
+      .reverse()
+      .map((r) => ({
+        id: r.id,
+        nome: nomes.get(r.autorId)!,
+        texto: r.texto,
+        criadoEm: r.criadoEm,
+        meu: !!eu && r.autorId === eu.id,
+      }));
+    return {
+      catalogo: CATALOGO,
+      limites: LIMITES,
+      reacoesDisponiveis: REACOES,
+      eu: eu
+        ? {
+          id: eu.id,
+          nome: eu.nome,
+          salvouLista: porConvite.has(eu.id),
+          perguntasNovas: perguntas.filter((p) => p.alvoId === eu.id && !p.resposta).length,
+        }
+        : null,
+      listas,
+      recados: mural,
+    };
+  }
+
   async function rotear(req: Request): Promise<Response> {
     const caminho = new URL(req.url).pathname;
     const inicio = caminho.indexOf(PREFIXO);
     let rota = inicio >= 0 ? caminho.slice(inicio + PREFIXO.length) : '';
     while (rota.endsWith('/')) rota = rota.slice(0, -1);
     if (!rota) rota = '/';
+    const partes = rota.split('/').slice(1);
     const metodo = req.method.toUpperCase();
+    const comId = (a: string, b: string) => partes.length === 3 && partes[0] === a && partes[1] === b;
 
     if (metodo === 'OPTIONS') {
       return new Response(null, { status: 204, headers: cabecalhosCors(req) });
     }
 
-    // Mural público: só respostas salvas, sem tokens nem identificadores.
+    // Mural: público; com x-convite válido, mostra também o que é da pessoa.
     if (rota === '/mural' && metodo === 'GET') {
-      const { convites, porConvite } = await listasSalvas();
-      const listas = ordenarPorNome(convites)
-        .filter((c) => porConvite.has(c.id))
-        .map((c) => ({ nome: c.nome, ...publica(porConvite.get(c.id)!) }));
-      return json(req, 200, { catalogo: CATALOGO, limites: LIMITES, listas });
+      return json(req, 200, await montarMural(await conviteOpcional(req)));
     }
 
     // Área individual do convidado
     if (rota === '/convite' && metodo === 'GET') {
       const convite = await exigirConvite(req);
-      const resposta = await armazem.obterResposta(convite.id);
+      const [resposta, perguntas] = await Promise.all([
+        armazem.obterResposta(convite.id),
+        armazem.listarPerguntas(),
+      ]);
       return json(req, 200, {
         catalogo: CATALOGO,
         limites: LIMITES,
         convite: { nome: convite.nome },
         resposta: resposta ? publica(resposta) : null,
+        perguntas: porData(perguntas.filter((p) => p.alvoId === convite.id)).map(perguntaPublica),
       });
     }
 
@@ -456,14 +636,103 @@ export function criarManipulador(armazem: Armazem, opcoes: Opcoes) {
       }
     }
 
+    // Reações: liga ou desliga uma reação na lista de outra pessoa.
+    if (rota === '/convite/reacoes' && metodo === 'POST') {
+      const eu = await exigirConvite(req);
+      const corpo = objeto(await lerJson(req));
+      if (typeof corpo.emoji !== 'string' || !EMOJIS.includes(corpo.emoji)) {
+        throw invalido('Essa reação não existe.', 'emoji');
+      }
+      const alvo = await exigirAlvo(corpo.alvo);
+      if (alvo.id === eu.id) throw invalido('Não dá para reagir à própria lista.', 'alvo');
+      const ligada = await armazem.alternarReacao({ alvoId: alvo.id, autorId: eu.id, emoji: corpo.emoji });
+      const reacoes = await armazem.listarReacoes();
+      return json(req, 200, {
+        ligada,
+        reacoes: contarReacoes(reacoes, alvo.id),
+        minhasReacoes: reacoes.filter((r) => r.alvoId === alvo.id && r.autorId === eu.id).map((r) => r.emoji),
+      });
+    }
+
+    // Perguntas anônimas: alguém pergunta, a dona da lista responde.
+    if (rota === '/convite/perguntas' && metodo === 'POST') {
+      const eu = await exigirConvite(req);
+      const corpo = objeto(await lerJson(req));
+      const alvo = await exigirAlvo(corpo.alvo);
+      if (alvo.id === eu.id) throw invalido('Não dá para fazer pergunta para a própria lista.', 'alvo');
+      const texto = textoObrigatorio(corpo.texto, LIMITES.pergunta, 'texto', 'Escreva a pergunta antes de enviar.', 'A pergunta', false);
+      const pendentes = (await armazem.listarPerguntas()).filter((p) => p.autorId === eu.id && !p.resposta);
+      if (pendentes.length >= LIMITES.perguntasPendentesPorAutor) {
+        throw new ErroApi(
+          409,
+          'limite_perguntas',
+          `Você já tem ${pendentes.length} perguntas esperando resposta. Espere responderem para mandar mais.`,
+        );
+      }
+      const pergunta = await armazem.criarPergunta(alvo.id, eu.id, texto, agora().toISOString());
+      return json(req, 201, { pergunta: { id: pergunta.id, texto: pergunta.texto } });
+    }
+
+    if (comId('convite', 'perguntas') && (metodo === 'PUT' || metodo === 'DELETE')) {
+      const eu = await exigirConvite(req);
+      const id = partes[2];
+      const pergunta = UUID_RE.test(id)
+        ? (await armazem.listarPerguntas()).find((p) => p.id === id && p.alvoId === eu.id)
+        : undefined;
+      if (!pergunta) throw new ErroApi(404, 'pergunta_nao_encontrada', 'Essa pergunta não existe mais.');
+      if (metodo === 'DELETE') {
+        await armazem.removerPergunta(id);
+        return json(req, 200, { ok: true });
+      }
+      const corpo = objeto(await lerJson(req));
+      const resposta = textoObrigatorio(corpo.resposta, LIMITES.resposta, 'resposta', 'Escreva a resposta antes de enviar.', 'A resposta', true);
+      const salva = await armazem.responderPergunta(id, resposta, agora().toISOString());
+      if (!salva) throw new ErroApi(404, 'pergunta_nao_encontrada', 'Essa pergunta não existe mais.');
+      return json(req, 200, { pergunta: perguntaPublica(salva) });
+    }
+
+    // Recados no mural
+    if (rota === '/convite/recados' && metodo === 'POST') {
+      const eu = await exigirConvite(req);
+      const corpo = objeto(await lerJson(req));
+      const texto = textoObrigatorio(corpo.texto, LIMITES.recado, 'texto', 'Escreva o recado antes de enviar.', 'O recado', true);
+      const todos = await armazem.listarRecados();
+      if (todos.filter((r) => r.autorId === eu.id).length >= LIMITES.recadosPorAutor) {
+        throw new ErroApi(409, 'limite_recados', `Cada pessoa pode deixar até ${LIMITES.recadosPorAutor} recados. Apague um antigo para escrever outro.`);
+      }
+      if (todos.length >= LIMITES.recadosTotal) {
+        throw new ErroApi(409, 'limite_recados', 'O mural de recados está cheio. Peça ao anfitrião para liberar espaço.');
+      }
+      const recado = await armazem.criarRecado(eu.id, texto, agora().toISOString());
+      return json(req, 201, { recado: { id: recado.id, nome: eu.nome, texto: recado.texto, criadoEm: recado.criadoEm, meu: true } });
+    }
+
+    if (comId('convite', 'recados') && metodo === 'DELETE') {
+      const eu = await exigirConvite(req);
+      const id = partes[2];
+      const recado = UUID_RE.test(id)
+        ? (await armazem.listarRecados()).find((r) => r.id === id && r.autorId === eu.id)
+        : undefined;
+      if (!recado) throw new ErroApi(404, 'recado_nao_encontrado', 'Esse recado não existe mais.');
+      await armazem.removerRecado(id);
+      return json(req, 200, { ok: true });
+    }
+
     // Área reservada do anfitrião
     if (rota === '/anfitriao' && metodo === 'GET') {
       await exigirAnfitriao(req);
-      const { convites, porConvite } = await listasSalvas();
+      const [{ convites, porConvite }, perguntas, recados, reacoes] = await Promise.all([
+        listasSalvas(),
+        armazem.listarPerguntas(),
+        armazem.listarRecados(),
+        armazem.listarReacoes(),
+      ]);
+      const nomes = new Map(convites.map((c) => [c.id, c.nome]));
       const ordenados = ordenarPorNome(convites);
       return json(req, 200, {
         catalogo: CATALOGO,
         limites: LIMITES,
+        reacoesDisponiveis: REACOES,
         convites: ordenados.map((c) => ({
           id: c.id,
           nome: c.nome,
@@ -474,7 +743,27 @@ export function criarManipulador(armazem: Armazem, opcoes: Opcoes) {
         })),
         listas: ordenados
           .filter((c) => porConvite.has(c.id))
-          .map((c) => ({ nome: c.nome, ...publica(porConvite.get(c.id)!) })),
+          .map((c) => ({
+            id: c.id,
+            nome: c.nome,
+            ...publica(porConvite.get(c.id)!),
+            reacoes: contarReacoes(reacoes, c.id),
+            perguntas: porData(perguntas.filter((p) => p.alvoId === c.id && p.resposta)).map(perguntaPublica),
+          })),
+        perguntas: porData(perguntas).reverse().map((p) => ({
+          id: p.id,
+          de: nomes.get(p.autorId) ?? '',
+          para: nomes.get(p.alvoId) ?? '',
+          texto: p.texto,
+          resposta: p.resposta,
+          criadoEm: p.criadoEm,
+        })),
+        recados: porData(recados.filter((r) => nomes.has(r.autorId))).reverse().map((r) => ({
+          id: r.id,
+          nome: nomes.get(r.autorId)!,
+          texto: r.texto,
+          criadoEm: r.criadoEm,
+        })),
       });
     }
 
@@ -515,25 +804,32 @@ export function criarManipulador(armazem: Armazem, opcoes: Opcoes) {
       }
     }
 
-    const BASE_REMOVER = '/anfitriao/convites/';
-    const idRemover = rota.startsWith(BASE_REMOVER) ? rota.slice(BASE_REMOVER.length) : '';
-    const remover = idRemover !== '' && !idRemover.includes('/');
-    if (remover && metodo === 'DELETE') {
+    const moderar: Record<string, (id: string) => Promise<boolean>> = {
+      convites: (id) => armazem.removerConvite(id),
+      perguntas: (id) => armazem.removerPergunta(id),
+      recados: (id) => armazem.removerRecado(id),
+    };
+    if (partes.length === 3 && partes[0] === 'anfitriao' && Object.hasOwn(moderar, partes[1]) && metodo === 'DELETE') {
       await exigirAnfitriao(req);
-      const id = idRemover;
-      const removido = UUID_RE.test(id) ? await armazem.removerConvite(id) : false;
+      const id = partes[2];
+      const removido = UUID_RE.test(id) ? await moderar[partes[1]](id) : false;
       if (!removido) {
-        throw new ErroApi(404, 'convite_nao_encontrado', 'Esse convite já não existe.');
+        throw new ErroApi(404, 'nao_encontrado', 'Isso já não existe.');
       }
       return json(req, 200, { ok: true });
     }
 
     if (rota === '/anfitriao/exportar' && metodo === 'GET') {
       await exigirAnfitriao(req);
-      const { convites, respostas } = await listasSalvas();
+      const [{ convites, respostas }, perguntas, reacoes, recados] = await Promise.all([
+        listasSalvas(),
+        armazem.listarPerguntas(),
+        armazem.listarReacoes(),
+        armazem.listarRecados(),
+      ]);
       const momento = agora();
       const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(momento);
-      return new Response(gerarMarkdown(convites, respostas, momento), {
+      return new Response(gerarMarkdown(convites, respostas, momento, { perguntas, reacoes, recados }), {
         status: 200,
         headers: {
           ...base(req),
@@ -543,8 +839,13 @@ export function criarManipulador(armazem: Armazem, opcoes: Opcoes) {
       });
     }
 
-    const rotasConhecidas = ['/mural', '/convite', '/anfitriao', '/anfitriao/convites', '/anfitriao/exportar'];
-    if (rotasConhecidas.includes(rota) || remover) {
+    const rotasConhecidas = [
+      '/mural', '/convite', '/convite/reacoes', '/convite/perguntas', '/convite/recados',
+      '/anfitriao', '/anfitriao/convites', '/anfitriao/exportar',
+    ];
+    const comIdConhecido = comId('convite', 'perguntas') || comId('convite', 'recados') ||
+      (partes.length === 3 && partes[0] === 'anfitriao' && Object.hasOwn(moderar, partes[1]));
+    if (rotasConhecidas.includes(rota) || comIdConhecido) {
       throw new ErroApi(405, 'metodo_nao_permitido', 'Esse tipo de pedido não é aceito aqui.');
     }
     throw new ErroApi(404, 'rota_nao_encontrada', 'Endereço não encontrado.');

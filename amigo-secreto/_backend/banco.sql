@@ -42,3 +42,42 @@ grant select, insert, update, delete on public.convites, public.respostas, publi
 
 -- Para zerar tudo depois do Natal:
 --   delete from public.convites;   -- as respostas saem junto (on delete cascade)
+
+-- ---------- Interação (dezembro/2026) ----------
+
+create table public.reacoes (
+  alvo_id uuid not null references public.convites (id) on delete cascade,
+  autor_id uuid not null references public.convites (id) on delete cascade,
+  emoji text not null check (char_length(emoji) between 1 and 8),
+  criado_em timestamptz not null default now(),
+  primary key (alvo_id, autor_id, emoji)
+);
+
+create table public.perguntas (
+  id uuid primary key default gen_random_uuid(),
+  alvo_id uuid not null references public.convites (id) on delete cascade,
+  autor_id uuid not null references public.convites (id) on delete cascade,
+  texto text not null check (char_length(texto) between 1 and 240),
+  resposta text check (resposta is null or char_length(resposta) between 1 and 500),
+  criado_em timestamptz not null default now(),
+  respondido_em timestamptz
+);
+
+create table public.recados (
+  id uuid primary key default gen_random_uuid(),
+  autor_id uuid not null references public.convites (id) on delete cascade,
+  texto text not null check (char_length(texto) between 1 and 300),
+  criado_em timestamptz not null default now()
+);
+
+create index perguntas_alvo on public.perguntas (alvo_id);
+create index perguntas_autor on public.perguntas (autor_id);
+create index reacoes_autor on public.reacoes (autor_id);
+create index recados_autor on public.recados (autor_id);
+
+alter table public.reacoes enable row level security;
+alter table public.perguntas enable row level security;
+alter table public.recados enable row level security;
+
+revoke all on public.reacoes, public.perguntas, public.recados from anon, authenticated;
+grant select, insert, update, delete on public.reacoes, public.perguntas, public.recados to service_role;
