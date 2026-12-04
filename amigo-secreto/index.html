@@ -183,7 +183,44 @@ textarea.campo{min-height:120px;resize:vertical}
 .mural-topo .titulo-secao{color:var(--ouro-claro);font-size:clamp(2rem,6vw,2.8rem);filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
 .mural-topo .lead{margin-inline:auto}
 .mural-topo .acoes{justify-content:center}
-.convite-dica{max-width:560px;margin:34px auto 0;text-align:center;padding:14px 18px;border-radius:18px;border:2px dashed rgba(255,246,224,.55);font-size:.98rem}
+.convite-dica{max-width:560px;margin:34px auto 22px;text-align:center;padding:14px 18px;border-radius:18px;border:2px dashed rgba(255,246,224,.55);font-size:.98rem}
+
+/* ---------- Interação: reações, perguntas, recados ---------- */
+.reacoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;justify-content:center}
+.reacao{display:inline-flex;align-items:center;gap:5px;min-height:40px;min-width:56px;justify-content:center;padding:4px 12px;border-radius:999px;border:2px solid var(--borda);background:#fff;font-size:1.05rem;line-height:1;color:var(--cacau)}
+button.reacao{cursor:pointer}
+button.reacao:hover{border-color:#dfa21c}
+.reacao[aria-pressed="true"]{background:linear-gradient(180deg,#fff0bd,#ffd766);border-color:#dfa21c;box-shadow:0 2px 0 var(--ouro-escuro)}
+.reacao-n{font-size:.92rem;font-weight:600}
+span.reacao.reacao-vazia{opacity:.5}
+.qa{margin-top:4px}
+.qa-lista{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.qa-lista li{padding:8px 10px;border-radius:12px;background:#fff;border:1.5px dashed #e3c98f}
+.qa-p{font-weight:600;overflow-wrap:anywhere}
+.qa-r{margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
+.perguntar{margin-top:14px;padding-top:12px;border-top:2px dotted #e8d6b5}
+.perguntar .nota{margin-top:6px}
+.perguntar textarea.campo{min-height:72px}
+.etq-sua{margin-top:14px;padding-top:12px;border-top:2px dotted #e8d6b5;font-size:.95rem}
+.etq-sua a{font-weight:600;color:var(--laco-escuro)}
+.sucesso-mini{padding:10px 12px;border-radius:12px;background:#e3f6ec;border:2px solid #a9dcc0;color:#0c4a33;margin-bottom:8px}
+.identidade{max-width:760px;margin:24px auto 22px;padding:14px 18px;border-radius:20px;background:rgba(255,246,224,.1);border:2px dashed rgba(255,246,224,.5);text-align:center;--foco:var(--ouro)}
+.identidade .acoes{justify-content:center;margin-top:10px}
+.quadro{margin-top:54px}
+.form-recado{margin-top:12px}
+.bilhetes{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.bilhete{position:relative;padding:16px 14px 12px;border-radius:6px;background:#fff7c2;box-shadow:0 6px 12px rgba(59,29,16,.16)}
+.bilhete:nth-child(3n+2){background:#ffe1e6}.bilhete:nth-child(3n){background:#dff5e8}
+.bilhete:nth-child(odd){transform:rotate(-1deg)}.bilhete:nth-child(even){transform:rotate(1deg)}
+.bilhete::before{content:"📌";position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:1.2rem}
+.bilhete-cabeca{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.bilhete-data{font-size:.82rem;color:var(--cacau-suave)}
+.bilhete-texto{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.link-discreto{margin-top:6px;background:none;border:0;padding:6px 0;color:var(--laco-escuro);text-decoration:underline;cursor:pointer;font-size:.9rem;min-height:32px}
+.botao-zap{background:#25d366;color:#05331a;box-shadow:0 4px 0 #128c4a}
+.botao-zap:active{transform:translateY(3px);box-shadow:0 1px 0 #128c4a}
+.minhas-perguntas{margin-top:34px;padding-top:22px;border-top:3px dashed var(--borda)}
+.minhas-perguntas .convite-nome{font-size:1.05rem}
 
 /* ---------- Oficina do anfitrião ---------- */
 .aviso-chave{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:#fff0c9;border:2px solid #f0cf7a;color:#5a3a00;margin-top:14px}
@@ -234,10 +271,10 @@ textarea.campo{min-height:120px;resize:vertical}
   .topo{padding-top:66px}
   .papel{border-width:6px;border-radius:22px}
   .barra-salvar{border-radius:24px;padding:10px 10px 10px 14px}
-  .varal>li:nth-child(odd),.varal>li:nth-child(even){transform:none}
+  .varal>li:nth-child(odd),.varal>li:nth-child(even),.bilhete:nth-child(odd),.bilhete:nth-child(even){transform:none}
 }
 @media print{
-  .ceu,.neve,.pisca,.treno,.bolas,.botao-neve,.barra-salvar,.rodape,.acoes{display:none!important}
+  .ceu,.neve,.pisca,.treno,.bolas,.botao-neve,.barra-salvar,.rodape,.acoes,.perguntar,.form-recado,.identidade{display:none!important}
   body{background:#fff;color:#000}
   .etiqueta,.papel{box-shadow:none;break-inside:avoid}
   .mural-topo .titulo-secao{color:#000;filter:none}
@@ -355,8 +392,8 @@ textarea.campo{min-height:120px;resize:vertical}
   function enderecoBase() { return location.origin + location.pathname; }
   function sessao(valor) {
     try {
-      if (valor === undefined) return sessionStorage.getItem(CHAVE_SESSAO);
-      if (valor === null) sessionStorage.removeItem(CHAVE_SESSAO); else sessionStorage.setItem(CHAVE_SESSAO, valor);
+      if (valor === undefined) return localStorage.getItem(CHAVE_SESSAO);
+      if (valor === null) localStorage.removeItem(CHAVE_SESSAO); else localStorage.setItem(CHAVE_SESSAO, valor);
     } catch (e) { /* navegador sem armazenamento: segue sem lembrar */ }
     return null;
   }
@@ -427,7 +464,8 @@ textarea.campo{min-height:120px;resize:vertical}
   }
 
   // ---------- Cartão de uma lista (mural e oficina) ----------
-  function etiqueta(lista, catalogo) {
+  function etiqueta(lista, catalogo, ctx) {
+    ctx = ctx || {};
     var marcadas = {};
     lista.opcoes.forEach(function (id) { marcadas[id] = true; });
     var corpo = [el('h3', { class: 'etq-nome', text: lista.nome })];
@@ -447,46 +485,265 @@ textarea.campo{min-height:120px;resize:vertical}
         el('p', { class: 'recado-pergunta', text: catalogo.perguntaFinal }),
         el('p', { class: 'recado-texto', text: lista.observacao })));
     }
+    if (lista.perguntas && lista.perguntas.length) {
+      corpo.push(el('div', { class: 'qa' },
+        el('h4', { class: 'etq-categoria', text: '💬 Perguntas anônimas' }),
+        el('ul', { class: 'qa-lista' }, lista.perguntas.map(function (p) {
+          return el('li', null,
+            el('p', { class: 'qa-p' }, el('span', { 'aria-hidden': 'true', text: '❓ ' }), el('span', { class: 'so-leitor', text: 'Pergunta: ' }), p.texto),
+            el('p', { class: 'qa-r' }, el('span', { 'aria-hidden': 'true', text: '💬 ' }), el('span', { class: 'so-leitor', text: 'Resposta: ' }), p.resposta));
+        }))));
+    }
+    if (lista.reacoes) corpo.push(reacoesDaLista(lista, ctx));
+    if (ctx.eu) corpo.push(ctx.eu.id === lista.id ? suaLista(ctx) : perguntar(lista, ctx));
     if (lista.atualizadoEm) corpo.push(el('p', { class: 'etq-data', text: 'Atualizada em ' + dataHora(lista.atualizadoEm) }));
-    return el('li', null, el('article', { class: 'etiqueta' }, corpo));
+    return el('li', null, el('article', { class: 'etiqueta', 'aria-label': 'Lista de ' + lista.nome }, corpo));
   }
+
+  function reacoesDaLista(lista, ctx) {
+    var disponiveis = ctx.reacoesDisponiveis || Object.keys(lista.reacoes).map(function (e) { return { emoji: e, rotulo: e }; });
+    var podeReagir = ctx.eu && ctx.eu.id !== lista.id;
+    var minhas = {};
+    (lista.minhasReacoes || []).forEach(function (e) { minhas[e] = true; });
+    var botoes = {};
+    function pintar(contagem, mine) {
+      disponiveis.forEach(function (r) {
+        var b = botoes[r.emoji], n = contagem[r.emoji] || 0;
+        b.querySelector('.reacao-n').textContent = String(n);
+        b.setAttribute('aria-label', r.rotulo + ': ' + n + (n === 1 ? ' reação' : ' reações'));
+        if (podeReagir) b.setAttribute('aria-pressed', mine[r.emoji] ? 'true' : 'false');
+        b.classList.toggle('reacao-vazia', n === 0);
+      });
+    }
+    var linha = el('div', { class: 'reacoes', role: 'group', 'aria-label': 'Reações à lista de ' + lista.nome },
+      disponiveis.map(function (r) {
+        var b = el(podeReagir ? 'button' : 'span', { class: 'reacao', type: podeReagir ? 'button' : null, role: podeReagir ? null : 'img', title: r.rotulo },
+          el('span', { 'aria-hidden': 'true', text: r.emoji }), el('span', { class: 'reacao-n', 'aria-hidden': 'true' }));
+        if (podeReagir) b.addEventListener('click', function () {
+          b.disabled = true;
+          api('/convite/reacoes', { metodo: 'POST', convite: ctx.meu, corpo: { alvo: lista.id, emoji: r.emoji } }).then(function (res) {
+            b.disabled = false;
+            var mine = {};
+            res.dados.minhasReacoes.forEach(function (e) { mine[e] = true; });
+            pintar(res.dados.reacoes, mine);
+            if (res.dados.ligada) estrelinhas(b, r.emoji);
+            anunciar(res.dados.ligada ? 'Reação ' + r.rotulo + ' enviada.' : 'Reação ' + r.rotulo + ' retirada.');
+          }, function (erro) { b.disabled = false; tratarErroInteracao(erro); });
+        });
+        botoes[r.emoji] = b;
+        return b;
+      }));
+    pintar(lista.reacoes, minhas);
+    return linha;
+  }
+
+  function suaLista(ctx) {
+    return el('p', { class: 'etq-sua' }, 'Esta é a sua lista. ',
+      el('a', { href: '#/convite/' + ctx.meu, text: '✏️ Editar ou responder perguntas' }));
+  }
+
+  function perguntar(lista, ctx) {
+    var caixa = el('div', { class: 'perguntar' });
+    var pendentes = lista.minhasPendentes || 0;
+    function aviso() {
+      return pendentes ? el('p', { class: 'nota', text: '⏳ ' + (pendentes === 1 ? 'Sua pergunta está' : 'Suas ' + pendentes + ' perguntas estão') + ' esperando resposta de ' + lista.nome + '.' }) : null;
+    }
+    function fechado() {
+      caixa.replaceChildren(
+        el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: '🤫 Fazer uma pergunta anônima', onclick: aberto }),
+        aviso());
+    }
+    function aberto() {
+      var idCampo = 'pergunta-' + lista.id;
+      var campo = el('textarea', { class: 'campo', id: idCampo, rows: 2, maxlength: ctx.limites.pergunta, placeholder: 'Ex.: Prefere barra ou bombom?' });
+      var contador = el('p', { class: 'contador', 'aria-hidden': 'true', text: '0 de ' + ctx.limites.pergunta });
+      var erro = el('div', { role: 'alert' });
+      var enviar = el('button', { type: 'submit', class: 'botao botao-primario botao-pequeno', text: 'Enviar pergunta' });
+      campo.addEventListener('input', function () { contador.textContent = campo.value.length + ' de ' + ctx.limites.pergunta; });
+      var form = el('form', { novalidate: true, onsubmit: function (ev) {
+        ev.preventDefault();
+        erro.replaceChildren();
+        if (!campo.value.trim()) { erro.appendChild(el('p', { class: 'erro', text: 'Escreva a pergunta antes de enviar.' })); campo.focus(); return; }
+        enviar.disabled = true;
+        api('/convite/perguntas', { metodo: 'POST', convite: ctx.meu, corpo: { alvo: lista.id, texto: campo.value } }).then(function () {
+          pendentes++;
+          caixa.replaceChildren(el('p', { class: 'sucesso-mini', role: 'status', text: '✅ Pergunta enviada em segredo! A resposta aparece nesta etiqueta quando ' + lista.nome + ' responder.' }),
+            el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: '🤫 Fazer outra pergunta', onclick: aberto }));
+        }, function (e) {
+          enviar.disabled = false;
+          if (e.status === 404 && e.codigo === 'convite_nao_encontrado') { tratarErroInteracao(e); return; }
+          erro.appendChild(el('p', { class: 'erro', text: e.message }));
+        });
+      } },
+        el('label', { class: 'rotulo', for: idCampo, text: 'Sua pergunta para ' + lista.nome }),
+        campo, contador,
+        el('p', { class: 'nota', text: 'Ninguém da família vê quem perguntou. Só o anfitrião, que cuida do mural.' }),
+        erro,
+        el('div', { class: 'convite-acoes' }, enviar,
+          el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: 'Cancelar', onclick: fechado })));
+      caixa.replaceChildren(form);
+      campo.focus();
+    }
+    fechado();
+    return caixa;
+  }
+
+  function tratarErroInteracao(erro) {
+    if (erro.status === 404 && erro.codigo === 'convite_nao_encontrado') {
+      sessao(null);
+      torrada('Seu convite não vale mais neste aparelho. Abra o link que o anfitrião mandou.');
+      telaMural();
+      return;
+    }
+    if (erro.status === 404) { torrada(erro.message); telaMural(); return; }
+    torrada(erro.message);
+  }
+
+  function estrelinhas(alvo, emoji) {
+    if (!animacoesLigadas()) return;
+    var caixa = alvo.getBoundingClientRect();
+    var nuvem = el('div', { class: 'confete', 'aria-hidden': 'true' });
+    for (var i = 0; i < 8; i++) {
+      var p = el('span', { text: i % 2 ? emoji : '✨' });
+      var ang = Math.random() * Math.PI * 2, d = 30 + Math.random() * 40;
+      p.style.setProperty('--x', (caixa.left + caixa.width / 2) + 'px');
+      p.style.setProperty('--y', (caixa.top + caixa.height / 2) + 'px');
+      p.style.setProperty('--tam', '16px');
+      p.style.setProperty('--dx', (Math.cos(ang) * d).toFixed(0) + 'px');
+      p.style.setProperty('--dy', (Math.sin(ang) * d - 30).toFixed(0) + 'px');
+      p.style.setProperty('--giro', (Math.random() * 360 - 180).toFixed(0) + 'deg');
+      p.style.setProperty('--dur', '.8s');
+      nuvem.appendChild(p);
+    }
+    document.body.appendChild(nuvem);
+    setTimeout(function () { nuvem.remove(); }, 900);
+  }
+
+  function linkZap(texto, rotulo, classe) {
+    return el('a', { class: 'botao botao-zap ' + (classe || ''), href: 'https://wa.me/?text=' + encodeURIComponent(texto), target: '_blank', rel: 'noopener noreferrer', text: rotulo });
+  }
+  function linkMural() { return enderecoBase() + '#/mural'; }
 
   // ---------- Mural ----------
   function telaMural() {
     var minha = ++corrida;
     document.title = 'Mural da família | Amigo Secreto de Chocolate';
     telaCarregando('Pendurando as listas no mural…');
-    api('/mural').then(function (r) {
+    var meu = sessao();
+    if (meu && !TOKEN_RE.test(meu)) { sessao(null); meu = null; }
+    api('/mural', { convite: meu || undefined }).then(function (r) {
       if (minha !== corrida) return;
       var dados = r.dados;
-      var meuConvite = sessao();
+      if (meu && !dados.eu) { sessao(null); meu = null; }
+      var ctx = { eu: dados.eu, meu: meu, reacoesDisponiveis: dados.reacoesDisponiveis, limites: dados.limites };
       var h = el('h2', { class: 'titulo-secao', text: 'Mural da família' });
       var total = dados.listas.length;
       var topo = el('div', { class: 'mural-topo' },
         h,
         el('p', { class: 'lead', text: total === 0
           ? 'As listas de chocolate aparecem aqui assim que cada pessoa salvar a sua.'
-          : (total === 1 ? 'Uma lista já está pendurada.' : total + ' listas já estão penduradas.') + ' Dê uma espiada antes de comprar o presente!' }),
+          : (total === 1 ? 'Uma lista já está pendurada.' : total + ' listas já estão penduradas.') + ' Reaja, pergunte em segredo e deixe um recado!' }),
         el('div', { class: 'acoes' },
           el('button', { type: 'button', class: 'botao botao-ouro', onclick: telaMural, text: '🔄 Atualizar o mural' }),
-          meuConvite && TOKEN_RE.test(meuConvite)
-            ? el('a', { class: 'botao botao-secundario', href: '#/convite/' + meuConvite, text: '✏️ Voltar para a minha lista' }) : null));
-      var nos = [topo];
+          linkZap('🎄 O mural do nosso Amigo Secreto de Chocolate está no ar! Vejam as listas, reajam e façam perguntas anônimas: ' + linkMural(), '📣 Chamar a família no WhatsApp')));
+      var nos = [topo, faixaIdentidade(dados.eu, meu)];
       if (total === 0) {
         nos.push(el('div', { class: 'papel estreito estado com-laco', style: 'margin-top:56px' },
           el('span', { class: 'estado-emoji', 'aria-hidden': 'true', text: '🧦' }),
           el('p', { class: 'subtitulo', text: 'O mural ainda está vazio' }),
           el('p', { class: 'lead', style: 'margin-inline:auto', text: 'Quem salvar primeiro inaugura o mural. Será você?' })));
       } else {
-        nos.push(el('ul', { class: 'varal' }, dados.listas.map(function (l) { return etiqueta(l, dados.catalogo); })));
+        nos.push(el('ul', { class: 'varal' }, dados.listas.map(function (l) { return etiqueta(l, dados.catalogo, ctx); })));
       }
-      nos.push(el('p', { class: 'convite-dica', text: 'Recebeu um convite? Abra o link que o anfitrião mandou só para você e conte quais chocolates gostaria de ganhar. 🍫' }));
+      nos.push(quadroDeRecados(dados.recados, ctx));
       mostrar.apply(null, nos);
       focar(h);
     }, function (erro) {
       if (minha !== corrida) return;
       telaErro(erro, telaMural);
     });
+  }
+
+  function faixaIdentidade(eu, meu) {
+    if (!eu) {
+      return el('p', { class: 'convite-dica', text: 'Recebeu um convite? Abra uma vez o link que o anfitrião mandou só para você. Depois disso, este aparelho lembra de você e libera as reações, as perguntas anônimas e os recados. 🍫' });
+    }
+    var novas = eu.perguntasNovas;
+    return el('div', { class: 'identidade' },
+      el('p', null, 'Você está no mural como ', el('strong', { text: eu.nome }), '. 🎅'),
+      el('div', { class: 'acoes' },
+        novas ? el('a', { class: 'botao botao-ouro botao-pequeno', href: '#/convite/' + meu,
+          text: '📬 ' + (novas === 1 ? '1 pergunta anônima' : novas + ' perguntas anônimas') + ' para você responder' }) : null,
+        el('a', { class: 'botao botao-secundario botao-pequeno', href: '#/convite/' + meu, text: eu.salvouLista ? '✏️ Minha lista' : '🍫 Preencher minha lista' }),
+        el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: 'Não sou eu', onclick: function () {
+          sessao(null);
+          torrada('Pronto, este aparelho esqueceu o seu convite.');
+          telaMural();
+        } })));
+  }
+
+  function quadroDeRecados(recados, ctx) {
+    var lista = el('ul', { class: 'bilhetes' });
+    var vazio = el('p', { class: 'nota', text: 'Nenhum recado ainda. Que tal desejar um feliz Natal para a família?' });
+    function bilhete(r) {
+      var zona = el('div');
+      var item = el('li', { class: 'bilhete' },
+        el('p', { class: 'bilhete-cabeca' }, el('strong', { text: r.nome }), el('span', { class: 'bilhete-data', text: dataHora(r.criadoEm) })),
+        el('p', { class: 'bilhete-texto', text: r.texto }), zona);
+      if (r.meu) {
+        var apagar = el('button', { type: 'button', class: 'link-discreto', text: 'Apagar', onclick: function () {
+          var sim = el('button', { type: 'button', class: 'botao botao-perigo botao-pequeno', text: 'Sim, apagar', onclick: function () {
+            sim.disabled = true;
+            api('/convite/recados/' + encodeURIComponent(r.id), { metodo: 'DELETE', convite: ctx.meu }).then(function () {
+              item.remove();
+              vazio.hidden = lista.children.length > 0;
+              torrada('Recado apagado.');
+            }, function (e) { sim.disabled = false; tratarErroInteracao(e); });
+          } });
+          zona.replaceChildren(el('div', { class: 'convite-acoes' }, sim,
+            el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: 'Cancelar', onclick: function () { zona.replaceChildren(apagar); apagar.focus(); } })));
+          sim.focus();
+        } });
+        zona.appendChild(apagar);
+      }
+      return item;
+    }
+    recados.forEach(function (r) { lista.appendChild(bilhete(r)); });
+    vazio.hidden = recados.length > 0;
+
+    var form = null;
+    if (ctx.eu) {
+      var campo = el('textarea', { class: 'campo', id: 'novo-recado', rows: 3, maxlength: ctx.limites.recado, placeholder: 'Ex.: Feliz Natal, família! Quem vai levar a rabanada?' });
+      var contador = el('p', { class: 'contador', 'aria-hidden': 'true', text: '0 de ' + ctx.limites.recado });
+      var erro = el('div', { role: 'alert' });
+      var enviar = el('button', { type: 'submit', class: 'botao botao-primario', text: 'Enviar recado 📮' });
+      campo.addEventListener('input', function () { contador.textContent = campo.value.length + ' de ' + ctx.limites.recado; });
+      form = el('form', { novalidate: true, class: 'form-recado', onsubmit: function (ev) {
+        ev.preventDefault();
+        erro.replaceChildren();
+        if (!campo.value.trim()) { erro.appendChild(el('p', { class: 'erro', text: 'Escreva o recado antes de enviar.' })); campo.focus(); return; }
+        enviar.disabled = true;
+        api('/convite/recados', { metodo: 'POST', convite: ctx.meu, corpo: { texto: campo.value } }).then(function (res) {
+          enviar.disabled = false;
+          campo.value = '';
+          contador.textContent = '0 de ' + ctx.limites.recado;
+          lista.insertBefore(bilhete(res.dados.recado), lista.firstChild);
+          vazio.hidden = true;
+          torrada('Recado pendurado no mural!');
+          estrelinhas(enviar, '📮');
+        }, function (e) {
+          enviar.disabled = false;
+          if (e.status === 404) { tratarErroInteracao(e); return; }
+          erro.appendChild(el('p', { class: 'erro', text: e.message }));
+        });
+      } },
+        el('label', { class: 'rotulo', for: 'novo-recado', text: 'Deixe um recado para a família' }),
+        campo, contador, erro, el('div', { class: 'acoes', style: 'margin-top:4px' }, enviar));
+    }
+    return el('section', { class: 'papel estreito com-laco quadro', 'aria-labelledby': 'titulo-recados' },
+      el('h3', { class: 'subtitulo', id: 'titulo-recados', text: '📮 Recados da família' }),
+      form || el('p', { class: 'nota', style: 'margin-top:8px', text: 'Para escrever aqui, abra uma vez o seu link de convite neste aparelho.' }),
+      vazio, lista);
   }
 
   // ---------- Área do convidado ----------
@@ -590,7 +847,8 @@ textarea.campo{min-height:120px;resize:vertical}
         el('strong', { text: 'Ho ho ho! Lista salva 🎉' }),
         el('p', { text: 'Ela já está no mural da família' + (atualizadoEm ? ' (salva em ' + dataHora(atualizadoEm) + ')' : '') + '. Guarde o seu link: com ele dá para voltar e mudar quando quiser.' }),
         el('div', { class: 'acoes' },
-          el('a', { class: 'botao botao-ouro', href: '#/mural', text: '🎄 Ver o mural da família' })));
+          el('a', { class: 'botao botao-ouro', href: '#/mural', text: '🎄 Ver o mural da família' }),
+          linkZap('Acabei de pendurar a minha lista no mural do Amigo Secreto de Chocolate 🍫🎄 Dá uma olhada e me faz uma pergunta anônima: ' + linkMural(), '📣 Avisar o grupo')));
       areaSucesso.replaceChildren(caixa);
       return caixa;
     }
@@ -640,6 +898,7 @@ textarea.campo{min-height:120px;resize:vertical}
 
     pintarSituacao(); pintarContagem(); pintarContador();
     alteracoesPendentes = false;
+    var caixaPerguntas = perguntasRecebidas(token, dados.perguntas || [], limites, salvo);
     if (salvo) {
       botaoSalvar.textContent = 'Salvar de novo 🎁';
       areaSucesso.appendChild(el('div', { class: 'acoes', style: 'margin:0 0 6px' },
@@ -648,9 +907,87 @@ textarea.campo{min-height:120px;resize:vertical}
     mostrar(el('div', { class: 'papel estreito com-laco' },
       el('div', { class: 'selo-postal', 'aria-hidden': 'true' }, el('b', { text: '🎅' }), 'Correio do Polo Norte'),
       h, situacao,
+      caixaPerguntas.aviso,
       el('div', { style: 'margin-top:14px' }, areaSucesso),
-      formulario));
+      formulario,
+      caixaPerguntas.secao));
     focar(h);
+  }
+
+  function perguntasRecebidas(token, perguntas, limites, salvo) {
+    var secao = el('section', { class: 'minhas-perguntas', 'aria-labelledby': 'titulo-perguntas' });
+    var aviso = el('div');
+    var lista = el('ul', { class: 'convites' });
+    function pendentes() { return perguntas.filter(function (p) { return !p.resposta; }).length; }
+    function pintarAviso() {
+      var n = pendentes();
+      aviso.replaceChildren(n ? el('div', { class: 'aviso-chave', style: 'margin-top:14px' },
+        el('span', { 'aria-hidden': 'true', text: '📬' }),
+        el('div', null,
+          el('p', null, el('strong', { text: n === 1 ? 'Você tem 1 pergunta anônima esperando resposta.' : 'Você tem ' + n + ' perguntas anônimas esperando resposta.' })),
+          el('button', { type: 'button', class: 'botao botao-ouro botao-pequeno', style: 'margin-top:8px', text: 'Responder agora', onclick: function () {
+            secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            var primeiro = secao.querySelector('textarea');
+            if (primeiro) setTimeout(function () { primeiro.focus({ preventScroll: true }); }, 400);
+          } }))) : '');
+    }
+    function item(p) {
+      var idCampo = 'resposta-' + p.id;
+      var campo = el('textarea', { class: 'campo', id: idCampo, rows: 2, maxlength: limites.resposta, placeholder: 'Sua resposta aparece no mural, junto com a pergunta.' });
+      campo.value = p.resposta || '';
+      var estado = el('span', { class: 'selo ' + (p.resposta ? 'selo-ok' : 'selo-espera'), text: p.resposta ? '✅ Respondida, aparece no mural' : '⏳ Esperando sua resposta' });
+      var erro = el('div', { role: 'alert' });
+      var zona = el('div');
+      var botao = el('button', { type: 'submit', class: 'botao botao-primario botao-pequeno', text: p.resposta ? 'Atualizar resposta' : 'Responder' });
+      var li;
+      var ignorar = el('button', { type: 'button', class: 'botao botao-perigo botao-pequeno', text: 'Apagar pergunta', onclick: function () {
+        var sim = el('button', { type: 'button', class: 'botao botao-perigo botao-pequeno', text: 'Sim, apagar', onclick: function () {
+          sim.disabled = true;
+          api('/convite/perguntas/' + encodeURIComponent(p.id), { metodo: 'DELETE', convite: token }).then(function () {
+            perguntas = perguntas.filter(function (x) { return x.id !== p.id; });
+            li.remove(); pintarAviso(); pintarVazio();
+            torrada('Pergunta apagada.');
+          }, function (e) { sim.disabled = false; erro.appendChild(el('p', { class: 'erro', text: e.message })); });
+        } });
+        zona.replaceChildren(el('div', { class: 'confirmar', role: 'alert' },
+          el('p', { text: 'Apagar esta pergunta' + (p.resposta ? ' e a sua resposta' : '') + '? Ela some do mural e não dá para desfazer.' }),
+          el('div', { class: 'convite-acoes' }, sim, el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: 'Cancelar', onclick: function () { zona.replaceChildren(); ignorar.focus(); } }))));
+        sim.focus();
+      } });
+      var form = el('form', { novalidate: true, onsubmit: function (ev) {
+        ev.preventDefault();
+        erro.replaceChildren();
+        if (!campo.value.trim()) { erro.appendChild(el('p', { class: 'erro', text: 'Escreva a resposta antes de enviar.' })); campo.focus(); return; }
+        botao.disabled = true;
+        api('/convite/perguntas/' + encodeURIComponent(p.id), { metodo: 'PUT', convite: token, corpo: { resposta: campo.value } }).then(function (r) {
+          botao.disabled = false;
+          p.resposta = r.dados.pergunta.resposta;
+          campo.value = p.resposta;
+          estado.className = 'selo selo-ok'; estado.textContent = '✅ Respondida, aparece no mural';
+          botao.textContent = 'Atualizar resposta';
+          pintarAviso();
+          torrada('Resposta publicada no mural!');
+        }, function (e) { botao.disabled = false; erro.appendChild(el('p', { class: 'erro', text: e.message })); });
+      } },
+        el('p', { class: 'convite-nome' }, el('span', { 'aria-hidden': 'true', text: '❓ ' }), p.texto),
+        el('p', { class: 'nota', text: 'Recebida em ' + dataHora(p.criadoEm) }),
+        el('div', { style: 'margin:6px 0' }, estado),
+        el('label', { class: 'rotulo', for: idCampo, text: 'Sua resposta' }),
+        campo, erro,
+        el('div', { class: 'convite-acoes' }, botao, ignorar), zona);
+      li = el('li', { class: 'convite' }, form);
+      return li;
+    }
+    var vazio = el('p', { class: 'nota', text: 'Quando alguém da família fizer uma pergunta anônima sobre a sua lista no mural, ela aparece aqui para você responder.' });
+    function pintarVazio() { vazio.hidden = perguntas.length > 0; }
+    perguntas.slice().sort(function (a, b) { return (a.resposta ? 1 : 0) - (b.resposta ? 1 : 0); }).forEach(function (p) { lista.appendChild(item(p)); });
+    pintarVazio();
+    pintarAviso();
+    if (!salvo && !perguntas.length) { secao.hidden = true; }
+    secao.append(
+      el('h3', { class: 'subtitulo', id: 'titulo-perguntas', text: '📬 Perguntas anônimas para você' }),
+      vazio, lista);
+    return { secao: secao, aviso: aviso };
   }
 
   // ---------- Oficina do anfitrião ----------
@@ -751,6 +1088,7 @@ textarea.campo{min-height:120px;resize:vertical}
       });
 
       var linkMural = base + '#/mural';
+      var faltam = dados.convites.filter(function (c) { return !c.respondeu; }).map(function (c) { return c.nome; });
       var botaoExportar = el('button', { type: 'button', class: 'botao botao-primario', text: '⬇️ Baixar respostas (.md)', onclick: function () {
         botaoExportar.disabled = true;
         api('/anfitriao/exportar', { anfitriao: token }).then(function (r) {
@@ -787,23 +1125,29 @@ textarea.campo{min-height:120px;resize:vertical}
               el('div', { class: 'progresso' },
                 el('p', { text: respondidos === total
                   ? 'Todo mundo respondeu: ' + total + ' de ' + total + '. 🎉'
-                  : respondidos + ' de ' + total + (respondidos === 1 ? ' já respondeu.' : ' já responderam.') }),
+                  : respondidos === 0
+                    ? 'Ninguém respondeu ainda (0 de ' + total + ').'
+                    : respondidos + ' de ' + total + (respondidos === 1 ? ' já respondeu.' : ' já responderam.') }),
                 el('div', { class: 'progresso-trilho', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(respondidos), 'aria-label': 'Convites respondidos' },
                   el('div', { class: 'progresso-barra', style: 'width:' + Math.round(respondidos / total * 100) + '%' }))),
-              el('ul', { class: 'convites' }, itens)
+              el('ul', { class: 'convites lista-convites' }, itens)
             ],
           el('div', { class: 'acoes' },
-            el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: '🔄 Atualizar', onclick: function () { recarregar(true).then(function () { torrada('Oficina atualizada.'); }); } }))),
+            el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: '🔄 Atualizar', onclick: function () { recarregar(true).then(function () { torrada('Oficina atualizada.'); }); } }),
+            linkZap(anuncioCurto(linkMural), '📣 Anunciar no grupo', 'botao-pequeno'),
+            faltam.length ? linkZap(lembrete(faltam), '⏰ Lembrar quem falta', 'botao-pequeno') : null),
+          el('p', { class: 'nota', style: 'margin-top:8px', text: 'Os botões verdes abrem o WhatsApp com a mensagem pronta; é só escolher o grupo da família e enviar. Os links individuais continuam indo no privado.' })),
         el('div', { class: 'papel' },
           el('h3', { class: 'subtitulo', text: '🍫 Respostas da família' }),
           dados.listas.length === 0
             ? el('p', { class: 'lead', text: 'Ninguém salvou a lista ainda. Assim que alguém responder, a lista aparece aqui e no mural.' })
-            : el('ul', { class: 'cartoes' }, dados.listas.map(function (l) { return etiqueta(l, dados.catalogo); })),
+            : el('ul', { class: 'cartoes' }, dados.listas.map(function (l) { return etiqueta(l, dados.catalogo, { reacoesDisponiveis: dados.reacoesDisponiveis }); })),
           el('div', { class: 'acoes' },
             botaoExportar,
             el('a', { class: 'botao botao-secundario', href: '#/mural', text: '🎄 Abrir o mural' }),
             el('button', { type: 'button', class: 'botao botao-secundario', text: '📋 Copiar link do mural', onclick: function () { copiar(linkMural, null, 'Link do mural copiado!'); } })),
-          el('p', { class: 'nota', style: 'margin-top:10px', text: 'O mural é o link comum da família: mostra só as listas salvas, sem nenhum controle da oficina.' })));
+          el('p', { class: 'nota', style: 'margin-top:10px', text: 'O mural é o link comum da família: mostra só as listas salvas, sem nenhum controle da oficina.' })),
+        moderacao(dados));
 
       if (focoInicial) { focoInicial.focus(); focoInicial.scrollIntoView({ block: 'center' }); }
       else if (primeiraVez) focar(h);
@@ -811,7 +1155,60 @@ textarea.campo{min-height:120px;resize:vertical}
       destacar = null;
     }
 
+    function moderacao(dados) {
+      function linhaModeracao(tipo, item, conteudo, rotuloConfirmar) {
+        var zona = el('div');
+        var apagar = el('button', { type: 'button', class: 'botao botao-perigo botao-pequeno', text: '🗑️ Apagar', onclick: function () {
+          var sim = el('button', { type: 'button', class: 'botao botao-perigo botao-pequeno', text: 'Sim, apagar', onclick: function () {
+            sim.disabled = true;
+            api('/anfitriao/' + tipo + '/' + encodeURIComponent(item.id), { metodo: 'DELETE', anfitriao: token }).then(function () {
+              torrada('Apagado.');
+              return recarregar(true);
+            }, function (e) {
+              if (e.status === 404) return recarregar(true);
+              sim.disabled = false;
+              zona.appendChild(el('p', { class: 'erro', text: e.message }));
+            });
+          } });
+          zona.replaceChildren(el('div', { class: 'confirmar', role: 'alert' }, el('p', { text: rotuloConfirmar }),
+            el('div', { class: 'convite-acoes' }, sim, el('button', { type: 'button', class: 'botao botao-secundario botao-pequeno', text: 'Cancelar', onclick: function () { zona.replaceChildren(); apagar.focus(); } }))));
+          sim.focus();
+        } });
+        return el('li', { class: 'convite' }, conteudo, el('div', { class: 'convite-acoes' }, apagar), zona);
+      }
+      var perguntas = dados.perguntas.map(function (p) {
+        return linhaModeracao('perguntas', p, [
+          el('p', { class: 'nota', text: 'De ' + p.de + ' para ' + p.para + ', em ' + dataHora(p.criadoEm) }),
+          el('p', { class: 'convite-nome' }, '❓ ' + p.texto),
+          p.resposta ? el('p', { class: 'bilhete-texto' }, '💬 ' + p.resposta) : el('span', { class: 'selo selo-espera', text: '⏳ Sem resposta ainda' })
+        ], 'Apagar esta pergunta' + (p.resposta ? ' e a resposta' : '') + '? Ela some do mural e não dá para desfazer.');
+      });
+      var recados = dados.recados.map(function (r) {
+        return linhaModeracao('recados', r, [
+          el('p', { class: 'nota', text: r.nome + ', em ' + dataHora(r.criadoEm) }),
+          el('p', { class: 'bilhete-texto', text: r.texto })
+        ], 'Apagar este recado de ' + r.nome + '? Não dá para desfazer.');
+      });
+      return el('div', { class: 'papel estreito' },
+        el('h3', { class: 'subtitulo', text: '🛡️ Moderação' }),
+        el('p', { class: 'lead', text: 'Tudo o que a família escreveu no mural. Só você vê quem fez cada pergunta anônima. Apague o que não for legal.' }),
+        el('h4', { class: 'etq-categoria', style: 'margin-top:18px', text: '🤫 Perguntas anônimas (' + perguntas.length + ')' }),
+        perguntas.length ? el('ul', { class: 'convites' }, perguntas) : el('p', { class: 'nota', text: 'Nenhuma pergunta ainda.' }),
+        el('h4', { class: 'etq-categoria', style: 'margin-top:18px', text: '📮 Recados (' + recados.length + ')' }),
+        recados.length ? el('ul', { class: 'convites' }, recados) : el('p', { class: 'nota', text: 'Nenhum recado ainda.' }));
+    }
+
     recarregar(false);
+  }
+
+  function anuncioCurto(mural) {
+    return '🎄🍫 *Amigo Secreto de Chocolate da família!* 🍫🎄\n\n' +
+      'Cada um vai receber no privado um link só seu. Abra, marque os chocolates que gostaria de ganhar e salve.\n\n' +
+      'No mural dá para ver a lista de todo mundo, reagir, fazer *perguntas anônimas* para tirar dúvidas sem se entregar e deixar recados:\n' + mural + '\n\nHo ho ho! 🎅';
+  }
+  function lembrete(nomes) {
+    var lista = nomes.length === 1 ? nomes[0] : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1];
+    return '⏰🎅 Ho ho ho! Ainda falta a lista de chocolates de: ' + lista + '. Abram o link do convite que mandei no privado e contem o que querem ganhar! 🍫';
   }
 
   function copiar(texto, campo, aviso) {

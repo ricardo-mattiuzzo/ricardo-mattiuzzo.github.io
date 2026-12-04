@@ -23,13 +23,13 @@ ser compartilhado.
 ## Como funciona
 
 - **Site**: um único `index.html` estático (GitHub Pages), com as fontes em `fontes/` e a imagem de
-  pré-visualização `capa.jpg`. Sem login, sem cookies e sem dados guardados no navegador, a não ser
-  dois lembretes locais: o convite aberto na aba (para o botão "Voltar para a minha lista") e a
-  preferência de pausar as animações.
+  pré-visualização `capa.jpg`. Sem login e sem cookies. O navegador guarda só dois lembretes locais: o convite da pessoa (para
+  o mural saber quem está reagindo, perguntando ou deixando recado) e a preferência de pausar as
+  animações.
 - **API**: função de borda `amigo-secreto` no projeto Supabase `amigo-secreto`
   (`xnllfxcqbyfbrysxptbq`, região `sa-east-1`). O código está em `funcao/`.
 - **Banco**: Postgres do mesmo projeto, tabelas `convites`, `respostas` e `configuracoes`
-  (`banco.sql`). As tabelas têm RLS ligado e nenhuma política: só a função acessa.
+  (`banco.sql`), mais `reacoes`, `perguntas` e `recados`. As tabelas têm RLS ligado e nenhuma política: só a função acessa.
 
 ### Rotas da API
 
@@ -44,6 +44,28 @@ Base: `https://xnllfxcqbyfbrysxptbq.supabase.co/functions/v1/amigo-secreto`
 | `POST /anfitriao/convites` | cabeçalho `x-anfitriao` | Cria um convite (`{ "nome": "…" }`) |
 | `DELETE /anfitriao/convites/<id>` | cabeçalho `x-anfitriao` | Remove o convite e a resposta |
 | `GET /anfitriao/exportar` | cabeçalho `x-anfitriao` | Respostas em Markdown |
+| `POST /convite/reacoes` | cabeçalho `x-convite` | Liga ou desliga uma reação (`{ "alvo": "<id da lista>", "emoji": "🍫" }`) |
+| `POST /convite/perguntas` | cabeçalho `x-convite` | Pergunta anônima para a dona de uma lista (`{ "alvo", "texto" }`) |
+| `PUT /convite/perguntas/<id>` | cabeçalho `x-convite` | A dona da lista responde (`{ "resposta" }`) |
+| `DELETE /convite/perguntas/<id>` | cabeçalho `x-convite` | A dona da lista apaga a pergunta |
+| `POST /convite/recados` | cabeçalho `x-convite` | Recado no quadro do mural (`{ "texto" }`) |
+| `DELETE /convite/recados/<id>` | cabeçalho `x-convite` | Quem escreveu apaga o próprio recado |
+| `DELETE /anfitriao/perguntas/<id>` e `/anfitriao/recados/<id>` | cabeçalho `x-anfitriao` | Moderação |
+
+`GET /mural` também aceita `x-convite`: com ele, devolve quem é a pessoa, as reações dela e quantas
+perguntas ela tem para responder.
+
+### Interação no mural
+
+- **Reações** (🍫 😋 🤝 🎁) nas listas dos outros, uma de cada por pessoa.
+- **Perguntas anônimas**: quem pergunta não aparece para a família; a dona da lista responde pelo
+  próprio convite e a pergunta respondida aparece na etiqueta. O anfitrião vê a autoria, para moderar.
+- **Recados**: quadro de recados com nome, no fim do mural.
+- **WhatsApp**: botões que abrem o WhatsApp com a mensagem pronta (anúncio, lembrete, "avisar o
+  grupo"). A integração direta com o grupo da família não é possível: a API de grupos da Meta exige
+  conta comercial oficial, limita grupos a 8 pessoas e não adota grupos já existentes.
+- Para interagir, a pessoa abre o próprio convite uma vez; o aparelho guarda o convite
+  (`localStorage`) até ela tocar em "Não sou eu" ou o convite ser removido.
 
 ### O que a API valida
 
@@ -52,6 +74,9 @@ Base: `https://xnllfxcqbyfbrysxptbq.supabase.co/functions/v1/amigo-secreto`
 - Detalhe ("Teria alguma específica?"): até 200 caracteres, só para caramelo, frutas, licores e
   recheio cremoso, e só se a opção estiver marcada.
 - Observação final: até 500 caracteres.
+- Pergunta anônima: até 240 caracteres; resposta: até 500; no máximo 10 perguntas sem resposta por pessoa.
+- Recado: até 300 caracteres; até 20 por pessoa e 300 no total.
+- Ninguém reage nem pergunta para a própria lista; só listas já salvas recebem reações e perguntas.
 - Lista vazia (nenhuma opção e nenhuma observação) é recusada.
 - Até 80 convites.
 

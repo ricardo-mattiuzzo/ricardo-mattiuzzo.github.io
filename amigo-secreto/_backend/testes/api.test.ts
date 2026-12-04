@@ -234,10 +234,11 @@ test("mural: só listas salvas, sem dados reservados", async () => {
   r = await chamar("GET", "/mural");
   assert.deepEqual(r.dados.listas.map((l: { nome: string }) => l.nome), ["Ana", "Zeca"]);
   const zecaNoMural = r.dados.listas[1];
-  assert.deepEqual(Object.keys(zecaNoMural).sort(), ["atualizadoEm", "detalhes", "nome", "observacao", "opcoes"]);
+  assert.deepEqual(Object.keys(zecaNoMural).sort(), ["atualizadoEm", "detalhes", "id", "minhasPendentes", "minhasReacoes", "nome", "observacao", "opcoes", "perguntas", "reacoes"]);
+  assert.equal(r.dados.eu, null);
   assert.deepEqual(zecaNoMural.detalhes, { licores: "cereja" });
   const texto = JSON.stringify(r.dados);
-  for (const reservado of [zeca.token, ana.token, zeca.id, ana.id, CHAVE, "Bia"]) {
+  for (const reservado of [zeca.token, ana.token, CHAVE, "Bia"]) {
     assert.equal(texto.includes(reservado), false, `mural vazou: ${reservado}`);
   }
   // o anfitrião vê quem respondeu e quem não
@@ -302,4 +303,137 @@ test("CORS e rotas", async () => {
   assert.equal(r.status, 405);
   r = await chamar("DELETE", "/convite");
   assert.equal(r.status, 405);
+});
+
+test("interação: reações, perguntas anônimas e recados", async () => {
+  const { chamar, criar, armazem } = await montar();
+  const ana = await criar("Ana");
+  const beto = await criar("Beto");
+  const caio = await criar("Caio");
+  await chamar("PUT", "/convite", { convite: ana.token, corpo: { opcoes: ["ao-leite"] } });
+
+  // mural com identidade
+  let r = await chamar("GET", "/mural", { convite: beto.token });
+  assert.deepEqual(r.dados.eu, { id: beto.id, nome: "Beto", salvouLista: false, perguntasNovas: 0 });
+  assert.deepEqual(r.dados.listas[0].reacoes, { "🍫": 0, "😋": 0, "🤝": 0, "🎁": 0 });
+  assert.equal(r.dados.reacoesDisponiveis.length, 4);
+  r = await chamar("GET", "/mural", { convite: "NaoExiste23456789abcdef" });
+  assert.equal(r.status, 200);
+  assert.equal(r.dados.eu, null);
+
+  // reações: liga, desliga, contagem por pessoa
+  const reagir = (quem: string, corpo: unknown) => chamar("POST", "/convite/reacoes", { convite: quem, corpo });
+  r = await reagir(beto.token, { alvo: ana.id, emoji: "🍫" });
+  assert.equal(r.status, 200);
+  assert.equal(r.dados.ligada, true);
+  assert.equal(r.dados.reacoes["🍫"], 1);
+  await reagir(caio.token, { alvo: ana.id, emoji: "🍫" });
+  r = await reagir(beto.token, { alvo: ana.id, emoji: "😋" });
+  assert.deepEqual(r.dados.minhasReacoes.sort(), ["😋", "🍫"].sort());
+  r = await reagir(beto.token, { alvo: ana.id, emoji: "🍫" });
+  assert.equal(r.dados.ligada, false);
+  assert.equal(r.dados.reacoes["🍫"], 1);
+  for (const [corpo, quem, status] of [
+    [{ alvo: ana.id, emoji: "💩" }, beto.token, 400],
+    [{ alvo: ana.id, emoji: "🍫" }, ana.token, 400],
+    [{ alvo: beto.id, emoji: "🍫" }, caio.token, 404],
+    [{ alvo: "x", emoji: "🍫" }, caio.token, 404],
+    [{ alvo: ana.id, emoji: "🍫" }, "NaoExiste23456789abcdef", 404],
+  ] as [unknown, string, number][]) {
+    r = await reagir(quem, corpo);
+    assert.equal(r.status, status, JSON.stringify(corpo));
+  }
+
+  // perguntas
+  const perguntar = (quem: string, corpo: unknown) => chamar("POST", "/convite/perguntas", { convite: quem, corpo });
+  r = await perguntar(beto.token, { alvo: ana.id, texto: "  Lacta   ou Nestlé? " });
+  assert.equal(r.status, 201);
+  const p1 = r.dados.pergunta.id;
+  assert.equal(r.dados.pergunta.texto, "Lacta ou Nestlé?");
+  assert.equal((await perguntar(beto.token, { alvo: ana.id, texto: "" })).status, 400);
+  assert.equal((await perguntar(beto.token, { alvo: ana.id, texto: "x".repeat(241) })).status, 400);
+  assert.equal((await perguntar(beto.token, { alvo: ana.id, texto: "x".repeat(240) })).status, 201);
+  assert.equal((await perguntar(ana.token, { alvo: ana.id, texto: "oi" })).status, 400);
+  assert.equal((await perguntar(beto.token, { alvo: caio.id, texto: "oi" })).status, 404);
+
+  r = await chamar("GET", "/mural", { convite: beto.token });
+  assert.equal(r.dados.listas[0].minhasPendentes, 2);
+  assert.deepEqual(r.dados.listas[0].perguntas, []);
+  r = await chamar("GET", "/mural", { convite: ana.token });
+  assert.equal(r.dados.eu.perguntasNovas, 2);
+
+  // a dona vê as perguntas sem saber quem fez
+  r = await chamar("GET", "/convite", { convite: ana.token });
+  assert.equal(r.dados.perguntas.length, 2);
+  assert.equal(JSON.stringify(r.dados).includes("Beto"), false);
+  assert.equal(JSON.stringify(r.dados).includes(beto.id), false);
+  r = await chamar("GET", "/convite", { convite: beto.token });
+  assert.equal(r.dados.perguntas.length, 0);
+
+  // responder: só a dona; vazio e longo são recusados
+  assert.equal((await chamar("PUT", `/convite/perguntas/${p1}`, { convite: beto.token, corpo: { resposta: "x" } })).status, 404);
+  assert.equal((await chamar("PUT", `/convite/perguntas/${p1}`, { convite: ana.token, corpo: { resposta: "  " } })).status, 400);
+  assert.equal((await chamar("PUT", `/convite/perguntas/${p1}`, { convite: ana.token, corpo: { resposta: "x".repeat(501) } })).status, 400);
+  r = await chamar("PUT", `/convite/perguntas/${p1}`, { convite: ana.token, corpo: { resposta: "Lacta, sempre!" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.dados.pergunta.resposta, "Lacta, sempre!");
+  r = await chamar("GET", "/mural");
+  assert.deepEqual(r.dados.listas[0].perguntas.map((p: { texto: string; resposta: string }) => [p.texto, p.resposta]), [["Lacta ou Nestlé?", "Lacta, sempre!"]]);
+  assert.equal(JSON.stringify(r.dados).includes("Beto"), false, "o mural não revela quem perguntou");
+
+  // ignorar (apagar) pergunta pendente
+  const p2 = armazem.perguntas.find((p) => !p.resposta)!.id;
+  assert.equal((await chamar("DELETE", `/convite/perguntas/${p2}`, { convite: beto.token })).status, 404);
+  assert.equal((await chamar("DELETE", `/convite/perguntas/${p2}`, { convite: ana.token })).status, 200);
+  assert.equal(armazem.perguntas.length, 1);
+
+  // limite de pendentes por autor
+  for (let i = 0; i < 10; i++) assert.equal((await perguntar(caio.token, { alvo: ana.id, texto: `p${i}` })).status, 201);
+  r = await perguntar(caio.token, { alvo: ana.id, texto: "mais uma" });
+  assert.equal(r.status, 409);
+
+  // recados
+  const recado = (quem: string, texto: unknown) => chamar("POST", "/convite/recados", { convite: quem, corpo: { texto } });
+  r = await recado(beto.token, "Feliz Natal, família! 🎄\n\nVai ter rabanada?");
+  assert.equal(r.status, 201);
+  const rec1 = r.dados.recado.id;
+  assert.equal(r.dados.recado.texto, "Feliz Natal, família! 🎄\n\nVai ter rabanada?");
+  assert.equal((await recado(beto.token, "")).status, 400);
+  assert.equal((await recado(beto.token, "x".repeat(301))).status, 400);
+  assert.equal((await recado("NaoExiste23456789abcdef", "oi")).status, 404);
+  await recado(caio.token, "Eu levo o panetone!");
+  r = await chamar("GET", "/mural", { convite: caio.token });
+  assert.deepEqual(r.dados.recados.map((x: { nome: string; meu: boolean }) => [x.nome, x.meu]), [["Caio", true], ["Beto", false]]);
+  assert.equal((await chamar("DELETE", `/convite/recados/${rec1}`, { convite: caio.token })).status, 404);
+  assert.equal((await chamar("DELETE", `/convite/recados/${rec1}`, { convite: beto.token })).status, 200);
+  for (let i = 0; i < 20; i++) await recado(beto.token, `r${i}`);
+  assert.equal((await recado(beto.token, "demais")).status, 409);
+
+  // anfitrião vê autoria, modera e exporta
+  r = await chamar("GET", "/anfitriao", { anfitriao: CHAVE });
+  const perg = r.dados.perguntas.find((p: { resposta: string | null }) => p.resposta);
+  assert.equal(perg.de, "Beto");
+  assert.equal(perg.para, "Ana");
+  assert.equal(r.dados.recados.length, 21);
+  assert.equal(r.dados.listas[0].reacoes["🍫"], 1);
+  const recCaio = r.dados.recados.find((x: { nome: string }) => x.nome === "Caio").id;
+  assert.equal((await chamar("DELETE", `/anfitriao/recados/${recCaio}`)).status, 401);
+  assert.equal((await chamar("DELETE", `/anfitriao/recados/${recCaio}`, { anfitriao: CHAVE })).status, 200);
+  assert.equal((await chamar("DELETE", `/anfitriao/recados/${recCaio}`, { anfitriao: CHAVE })).status, 404);
+  assert.equal((await chamar("DELETE", `/anfitriao/perguntas/${perg.id}`, { anfitriao: CHAVE })).status, 200);
+  assert.equal((await chamar("DELETE", `/anfitriao/toString/${perg.id}`, { anfitriao: CHAVE })).status, 404);
+  await chamar("PUT", `/convite/perguntas/${armazem.perguntas[0].id}`, { convite: ana.token, corpo: { resposta: "Pode ser!" } });
+  const md = (await chamar("GET", "/anfitriao/exportar", { anfitriao: CHAVE })).dados as string;
+  assert.ok(md.includes("**Perguntas anônimas**"));
+  assert.ok(md.includes("  Resposta: Pode ser!"));
+  assert.ok(md.includes("Reações: 🍫 1, 😋 1"));
+  assert.ok(md.includes("## Recados da família"));
+  assert.ok(md.includes("**Beto**,"));
+  assert.equal(md.includes("Caio,"), false);
+
+  // remover um convite leva junto o que a pessoa escreveu e recebeu
+  await chamar("DELETE", `/anfitriao/convites/${beto.id}`, { anfitriao: CHAVE });
+  r = await chamar("GET", "/mural");
+  assert.equal(r.dados.recados.length, 0);
+  assert.equal(r.dados.listas[0].reacoes["😋"], 0);
 });

@@ -8,7 +8,21 @@ export const LIMITES = {
   observacao: 500,
   convites: 80,
   corpoBytes: 8 * 1024,
+  pergunta: 240,
+  resposta: 500,
+  recado: 300,
+  perguntasPendentesPorAutor: 10,
+  recadosPorAutor: 20,
+  recadosTotal: 300,
 };
+
+// Reações que dá para deixar nas listas do mural.
+export const REACOES: { emoji: string; rotulo: string }[] = [
+  { emoji: '🍫', rotulo: 'Chocolate!' },
+  { emoji: '😋', rotulo: 'Que delícia' },
+  { emoji: '🤝', rotulo: 'Eu também amo' },
+  { emoji: '🎁', rotulo: 'Anotado!' },
+];
 
 export interface OpcaoCatalogo {
   id: string;
